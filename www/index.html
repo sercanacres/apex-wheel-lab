@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Apex Wheel Lab</title>
+  <style>
+    :root {
+      --bg: #070b14; --card: #101726; --border: #1e293b; --text: #e2e8f0;
+      --muted: #94a3b8; --accent: #38bdf8; --hot: #ef4444; --ok: #10b981; --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); padding-bottom: 72px; overflow-x: hidden;
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; background: #0b1120; border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .brand { font-weight: 800; font-size: 15px; letter-spacing: .5px; color: var(--accent); }
+    .profile-btn {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    }
+    .history-bar {
+      display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px;
+      background: #090e1a; border-bottom: 1px solid var(--border); min-height: 44px; align-items: center;
+    }
+    .chip {
+      min-width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0;
+    }
+    .chip.r { background: #dc2626; color: #fff; }
+    .chip.b { background: #1e293b; color: #fff; border: 1px solid #475569; }
+    .chip.g { background: #059669; color: #fff; }
+    .chip.latest { box-shadow: 0 0 0 2px #facc15; transform: scale(1.08); }
+
+    .tab-pane { display: none; padding: 12px; }
+    .tab-pane.active { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; margin-bottom: 12px;
+    }
+    .card-title { font-size: 12px; text-transform: uppercase; color: var(--muted); letter-spacing: .8px; margin-bottom: 8px; font-weight: 700; }
+    canvas { width: 100%; display: block; }
+    #wheelCanvas { height: 290px; }
+    #cusumCanvas, #mcCanvas { height: 180px; }
+
+    .controls-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .btn {
+      flex: 1; padding: 10px 8px; border-radius: 10px; border: 1px solid var(--border);
+      background: #172033; color: var(--text); font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .btn.warn { background: #991b1b; border-color: #ef4444; color: #fff; }
+    .btn.chrono { padding: 18px 10px; font-size: 15px; border-radius: 14px; }
+
+    .racetrack { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    .numpad { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .num-btn {
+      padding: 10px 0; border-radius: 8px; border: none; font-weight: 700; font-size: 13px; color: #fff;
+    }
+    .num-btn.r { background: #b91c1c; }
+    .num-btn.b { background: #1e293b; border: 1px solid #334155; }
+    .num-btn.g { background: #047857; grid-column: span 7; }
+
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-box { background: #0b1120; padding: 10px; border-radius: 10px; border: 1px solid var(--border); }
+    .stat-val { font-size: 18px; font-weight: 800; margin-top: 2px; }
+    .stat-lbl { font-size: 11px; color: var(--muted); }
+
+    .bar-row { margin-bottom: 8px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+    .bar-bg { height: 7px; background: #1e293b; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+
+    .input-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 3px; }
+    input, select {
+      width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0b1120; color: var(--text); font-size: 13px;
+    }
+
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 62px;
+      background: #0b1120; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr); z-index: 30;
+    }
+    .nav-item {
+      background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    }
+    .nav-item.active { color: var(--accent); }
+    .nav-ico { font-size: 18px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">⚡ APEX WHEEL LAB</div>
+    <button class="profile-btn" id="profileBtn">Masa: Varsayılan ▾</button>
+  </header>
+
+  <div class="history-bar" id="historyBar"></div>
+
+  <!-- TAB 1: CARK & HIZLI GIRIS -->
+  <section id="tab-wheel" class="tab-pane active">
+    <div class="card">
+      <div class="card-title" style="display:flex;justify-content:space-between;">
+        <span>Canlı Heatmap Çarkı (Dokun & Ekle)</span>
+        <span id="spinCountLbl" style="color:var(--accent)">0 Spin</span>
+      </div>
+      <canvas id="wheelCanvas"></canvas>
+      <div id="hotZoneBanner" style="text-align:center;font-size:12px;margin-top:6px;color:var(--muted);"></div>
+    </div>
+
+    <div class="controls-row">
+      <button class="btn" id="dirBtn">Yön: SAAT (CW)</button>
+      <button class="btn" id="undoBtn">↩ Geri Al</button>
+      <button class="btn warn" id="clearBtn">✕ Sıfırla</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Hızlı Racetrack Sektör Bilgisi & Sayı Girişi</div>
+      <div class="racetrack" id="sectorPills"></div>
+      <div class="numpad" id="numpad"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: ANOMALI & AI/ISTATISTIK -->
+  <section id="tab-stats" class="tab-pane">
+    <div class="stat-grid" style="margin-bottom:12px;">
+      <div class="stat-box">
+        <div class="stat-lbl">Ki-Kare & Tam p-Değeri</div>
+        <div class="stat-val" id="chiVal">0.00</div>
+        <div class="stat-lbl" id="pValLbl">p = 1.000</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Shannon Entropisi</div>
+        <div class="stat-val" id="entVal">%0.0</div>
+        <div class="stat-lbl" id="entSub">0 / 5.209 bit</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Runs Testi (K/S Seri Z)</div>
+        <div class="stat-val" id="runsVal">0.00</div>
+        <div class="stat-lbl" id="runsSub">Rastgele Akış</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">En Güçlü 5'li Bayesian</div>
+        <div class="stat-val" id="bayesCenter">-</div>
+        <div class="stat-lbl" id="bayesZ">Z = 0.00</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">CUSUM Kalite Kontrol Grafiği (Voisins vs Tiers Kayması)</div>
+      <canvas id="cusumCanvas"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Sektör Dağılımları & Z-Skorları</div>
+      <div id="sectorBars"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Krupiye İmzası (CW / CCW Cep Atlama)</div>
+      <div id="dealerBox" style="font-size:13px;line-height:1.5;color:var(--muted);">En az 2 spin gerekli.</div>
+    </div>
+  </section>
+
+  <!-- TAB 3: FIZIK & BALISTIK KRONOMETRE -->
+  <section id="tab-physics" class="tab-pane">
+    <div class="card">
+      <div class="card-title">Kinematik Çark & Top Kronometresi</div>
+      <p style="font-size:11px;color:var(--muted);margin-top:0;">
+        Yalnızca gerçek fiziksel çarklar içindir. Rotor 0'dan geçerken "ROTOR"a, top referans noktasından geçerken arka arkaya 2-3 kez "TOP"a dokunun.
+      </p>
+      <div class="controls-row">
+        <button class="btn" id="pRotorDir">Rotor: CW</button>
+        <button class="btn" id="pBallDir">Top: CCW</button>
+        <button class="btn warn" id="pReset">Sıfırla</button>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label>Düşüş Kritik Hızı (rad/s): <span id="dropOmegaLbl">7.5</span></label>
+        <input type="range" id="dropOmega" min="5.0" max="11.0" step="0.5" value="7.5" />
+      </div>
+      <div class="controls-row">
+        <button class="btn primary chrono" id="tapRotor">ROTOR (0 Geçişi)<br><small id="rotorCount">0 ölçüm</small></button>
+        <button class="btn warn chrono" id="tapBall">TOP (Ref Geçişi)<br><small id="ballCount">0 ölçüm</small></button>
+      </div>
+      <div class="stat-box" id="ballisticsOut" style="margin-top:8px;text-align:center;">
+        <div class="stat-lbl">Tahmini Düşüş Sektörü (±4 Cep Scatter Payı)</div>
+        <div class="stat-val" style="color:var(--accent);font-size:22px;">Ölçüm Bekleniyor</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: MONTE CARLO KASA TESTI -->
+  <section id="tab-mc" class="tab-pane">
+    <div class="card">
+      <div class="card-title">Monte Carlo Stres Testi (4.000 Simülasyon)</div>
+      <div class="input-group">
+        <div><label>Başlangıç Kasası</label><input type="number" id="mcBank" value="1000" /></div>
+        <div><label>Birim Bahis</label><input type="number" id="mcUnit" value="10" /></div>
+        <div><label>Oturum Spini</label><input type="number" id="mcSpins" value="150" /></div>
+        <div>
+          <label>Strateji</label>
+          <select id="mcStrat">
+            <option value="flat">Sabit Bahis (Flat)</option>
+            <option value="dalembert">D'Alembert (+1/-1)</option>
+            <option value="fibonacci">Fibonacci</option>
+            <option value="martingale">Martingale (Tehlike Testi)</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn primary" id="runMcBtn" style="width:100%;margin-bottom:10px;">▶ Simülasyonu Başlat</button>
+      <canvas id="mcCanvas"></canvas>
+      <div class="stat-grid" style="margin-top:10px;">
+        <div class="stat-box"><div class="stat-lbl">İflas Riski (RoR)</div><div class="stat-val" id="mcRor">-</div></div>
+        <div class="stat-box"><div class="stat-lbl">Ort. Bitiş / Max DD</div><div class="stat-val" id="mcEnd">-</div></div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-tab="wheel"><span class="nav-ico">🎡</span>Çark</button>
+    <button class="nav-item" data-tab="stats"><span class="nav-ico">📊</span>Anomali</button>
+    <button class="nav-item" data-tab="physics"><span class="nav-ico">⏱️</span>Fizik</button>
+    <button class="nav-item" data-tab="mc"><span class="nav-ico">🎲</span>Kasa Sim</button>
+  </nav>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
